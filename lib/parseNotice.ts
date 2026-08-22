@@ -207,6 +207,17 @@ function firstTitleLine(text: string): string {
   return "Notice";
 }
 
+function summaryFrom(text: string, dates: DateHit[]): string {
+  if (dates.length > 0 && dates[0].index > 0) {
+    const before = text
+      .slice(0, dates[0].index)
+      .replace(/[,;:\-\u2013\u2014\s]+$/u, "")
+      .trim();
+    if (before) return before.slice(0, 120);
+  }
+  return firstTitleLine(text);
+}
+
 function atLocal(
   base: Date,
   h: number,
@@ -227,8 +238,8 @@ export function parseNotice(
   const cleaned = text.replace(/\u00a0/g, " ").trim();
   if (!cleaned) return [];
 
-  const summary = firstTitleLine(cleaned);
   const dates = findDates(cleaned, now);
+  const summary = summaryFrom(cleaned, dates);
   const events: ParsedEvent[] = [];
 
   if (dates.length === 0) {

@@ -16,8 +16,7 @@ const body = Source_Sans_3({
 
 export const metadata: Metadata = {
   title: "notice-ics — one notice → one .ics",
-  description:
-    "Paste or upload one municipal, school, club, or load-shedding notice and download a clean .ics. Free, no account.",
+  description: "One notice in, one calendar file out. Free. No account.",
 };
 
 export default function RootLayout({

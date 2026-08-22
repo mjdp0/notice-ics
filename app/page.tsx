@@ -6,12 +6,14 @@ import { parseNotice, slugifyFilename, type ParsedEvent } from "@/lib/parseNotic
 
 function formatWhen(event: ParsedEvent): string {
   if (event.allDay) {
-    return event.start.toLocaleDateString(undefined, {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    }) + " (all day)";
+    return (
+      event.start.toLocaleDateString(undefined, {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }) + " (all day)"
+    );
   }
   const opts: Intl.DateTimeFormatOptions = {
     weekday: "short",
@@ -32,7 +34,10 @@ function downloadIcs(filename: string, body: string) {
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   URL.revokeObjectURL(url);
 }
 
@@ -49,18 +54,19 @@ export default function HomePage() {
     return parseNotice(text);
   }, [text]);
 
+  const canDownload = events.length > 0;
+
   function onDownload() {
-    if (!text.trim()) {
-      setStatus({ kind: "err", msg: "Paste a notice (or extract one from a file) first." });
+    if (!canDownload) {
+      setStatus({ kind: "err", msg: "Paste a notice first so events can be previewed." });
       return;
     }
     try {
-      const parsed = parseNotice(text);
-      const ics = eventsToIcs(parsed);
-      downloadIcs(slugifyFilename(parsed[0]?.summary || "notice"), ics);
+      const ics = eventsToIcs(events);
+      downloadIcs(slugifyFilename(events[0].summary), ics);
       setStatus({
         kind: "ok",
-        msg: `Downloaded ${parsed.length} event${parsed.length === 1 ? "" : "s"} as .ics`,
+        msg: `Downloaded ${events.length} event${events.length === 1 ? "" : "s"} as .ics`,
       });
     } catch (err) {
       setStatus({
@@ -88,7 +94,7 @@ export default function HomePage() {
           return;
         }
         setText(data.payload.text);
-        setStatus({ kind: "ok", msg: data.message + " — review and download .ics." });
+        setStatus({ kind: "ok", msg: data.message + " — preview below, then download." });
       } catch {
         setStatus({
           kind: "err",
@@ -101,10 +107,7 @@ export default function HomePage() {
   return (
     <main className="shell">
       <h1 className="brand">notice-ics</h1>
-      <p className="lede">
-        One municipal, school, club, or load-shedding notice in — one clean{" "}
-        <code>.ics</code> out. No account. Paste text works offline of any OCR key.
-      </p>
+      <p className="lede">One notice in, one calendar file out. Free. No account.</p>
 
       <section className="panel" aria-label="Convert notice">
         <label className="block" htmlFor="notice">
@@ -113,7 +116,7 @@ export default function HomePage() {
         <textarea
           id="notice"
           className="notice"
-          placeholder={`Example:\nWater Outage — Ward 4\nDate: 15 March 2025\nTime: 08:00 - 14:00\nPlease store water.`}
+          placeholder={`Example:\nWater Outage Ward 4, 15 March 2025, 08:00-16:00`}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -122,14 +125,11 @@ export default function HomePage() {
         />
 
         <div className="row">
-          <button type="button" className="btn" onClick={onDownload} disabled={!text.trim()}>
-            Download .ics
-          </button>
           <label className="btn ghost file">
-            {pending ? "Reading file…" : "Upload PDF / text"}
+            {pending ? "Reading file…" : "Upload text PDF"}
             <input
               type="file"
-              accept=".pdf,.txt,.md,application/pdf,text/plain,image/*"
+              accept=".pdf,.txt,.md,application/pdf,text/plain"
               disabled={pending}
               onChange={(e) => {
                 const f = e.target.files?.[0] ?? null;
@@ -140,33 +140,37 @@ export default function HomePage() {
           </label>
         </div>
 
+        {canDownload ? (
+          <section className="preview" aria-live="polite">
+            <h2>Preview ({events.length})</h2>
+            <ul className="event-list">
+              {events.map((ev, i) => (
+                <li key={`${ev.start.toISOString()}-${i}`}>
+                  <strong>{ev.summary}</strong>
+                  <span>{formatWhen(ev)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <p className="preview-empty" aria-live="polite">
+            Paste a notice to preview events here.
+          </p>
+        )}
+
+        <div className="row">
+          <button type="button" className="btn" onClick={onDownload} disabled={!canDownload}>
+            Download .ics
+          </button>
+        </div>
+
         <p className={`status ${status.kind}`} role="status">
           {status.msg}
         </p>
       </section>
 
-      {events.length > 0 && (
-        <section className="preview" aria-live="polite">
-          <h2>Preview ({events.length})</h2>
-          <ul className="event-list">
-            {events.map((ev, i) => (
-              <li key={`${ev.start.toISOString()}-${i}`}>
-                <strong>{ev.summary}</strong>
-                <span>{formatWhen(ev)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <footer className="foot">
-        <p>
-          Free one-notice path. Batch paywall is off — no login, no seats, no monthly SKU.
-        </p>
-        <p>
-          PDF text extract is best-effort. Photos need paste (OCR API key optional, not
-          required). MIT licensed.
-        </p>
+        <p>Paste text or upload a text PDF. No login, no payment.</p>
       </footer>
     </main>
   );

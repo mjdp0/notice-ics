@@ -196,10 +196,16 @@ textarea.notice:focus {
 }
 
 .preview {
-  margin-top: 1.75rem;
-  padding-top: 1.25rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--line);
   animation: rise 0.45s ease-out both;
+}
+
+.preview-empty {
+  margin: 1rem 0 0;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
 }
 
 .preview h2 {
