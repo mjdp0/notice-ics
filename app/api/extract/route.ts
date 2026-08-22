@@ -79,8 +79,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ExtractPayloa
     if (type.startsWith("image/") || /\.(png|jpe?g|webp|gif|heic)$/i.test(name)) {
       return NextResponse.json({
         success: false,
-        message:
-          "Photo OCR is optional and not configured. Paste the notice text (or upload a text PDF).",
+        message: "Images aren’t supported. Paste the notice text or upload a text PDF.",
         payload: { text: "" },
       });
     }
@@ -88,7 +87,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ExtractPayloa
     return NextResponse.json(
       {
         success: false,
-        message: "Unsupported file type. Use PDF, text, or paste the notice.",
+        message: "Unsupported file type. Paste the notice or upload a text PDF / .txt.",
         payload: { text: "" },
       },
       { status: 400 }
